@@ -1,0 +1,24 @@
+<div class="page-shell">
+    <main class="auth-card">
+        <header class="auth-header">
+            @if (!string.IsNullOrWhiteSpace(Kicker))
+            {
+                <span class="auth-kicker">@Kicker</span>
+            }
+            <h1 class="auth-title">@Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <p class="auth-subtitle">@Subtitle</p>
+            }
+        </header>
+
+        @ChildContent
+    </main>
+</div>
+
+@code {
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

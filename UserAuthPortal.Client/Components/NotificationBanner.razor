@@ -1,0 +1,20 @@
+@using UserAuthPortal.Client.Services
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="banner @CssClass" role="alert">
+        @Message
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public NotificationKind Kind { get; set; } = NotificationKind.Error;
+
+    private string CssClass => Kind switch
+    {
+        NotificationKind.Success => "banner-success",
+        NotificationKind.Warning => "banner-warning",
+        _ => "banner-error"
+    };
+}

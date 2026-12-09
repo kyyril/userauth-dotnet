@@ -1,0 +1,131 @@
+@page "/"
+@page "/login"
+@inject AuthApiClient ApiClient
+@inject AuthSessionState SessionState
+@inject NavigationManager Navigation
+
+<PageTitle>Login - UserAuthPortal</PageTitle>
+
+<AuthShell Kicker="User Authentication"
+           Title="Sign In"
+           Subtitle="Enter your username and password to access your account.">
+    <NotificationBanner Message="@_bannerMessage" Kind="@_bannerKind" />
+
+    @if (_failedAttempts > 0)
+    {
+        <div class="attempt-meta" aria-live="polite">
+            <span>Failed login attempts</span>
+            <span class="attempt-count">@_failedAttempts / @MaxFailuresBeforeLock</span>
+        </div>
+    }
+
+    <EditForm Model="_model" OnValidSubmit="HandleLoginAsync" class="form-stack">
+        <DataAnnotationsValidator />
+
+        <div class="field-group">
+            <label class="field-label" for="login-username">Username</label>
+            <InputText id="login-username"
+                       class="text-input"
+                       @bind-Value="_model.Username"
+                       placeholder="Enter your username"
+                       autocomplete="username"
+                       disabled="@_isSubmitting" />
+            <ValidationMessage For="@(() => _model.Username)" />
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="login-password">Password</label>
+            <div class="input-row">
+                <InputText id="login-password"
+                           type="@(_showPassword ? "text" : "password")"
+                           class="text-input text-input-password"
+                           @bind-Value="_model.Password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           disabled="@_isSubmitting" />
+                <button type="button"
+                        class="toggle-btn"
+                        @onclick="() => _showPassword = !_showPassword"
+                        aria-label="@(_showPassword ? "Hide password" : "Show password")">
+                    @(_showPassword ? "Hide" : "Show")
+                </button>
+            </div>
+            <ValidationMessage For="@(() => _model.Password)" />
+        </div>
+
+        <div class="button-group">
+            <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
+                @(_isSubmitting ? "Signing in..." : "Login")
+            </button>
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="NavigateToRegister"
+                    disabled="@_isSubmitting">
+                Register
+            </button>
+        </div>
+    </EditForm>
+</AuthShell>
+
+@code {
+    private const int MaxFailuresBeforeLock = 3;
+
+    private readonly LoginRequest _model = new();
+    private string? _bannerMessage;
+    private NotificationKind _bannerKind = NotificationKind.Error;
+    private int _failedAttempts;
+    private bool _showPassword;
+    private bool _isSubmitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var flash = SessionState.ConsumeFlash();
+        if (flash is not null)
+        {
+            _bannerMessage = flash.Message;
+            _bannerKind = flash.Kind;
+        }
+
+        var status = await ApiClient.GetStatusAsync();
+        _failedAttempts = status.FailedAttempts;
+
+        if (status.IsLocked)
+        {
+            Navigation.NavigateTo("/lock-screen", replace: true);
+        }
+    }
+
+    private async Task HandleLoginAsync()
+    {
+        _isSubmitting = true;
+        _bannerMessage = null;
+
+        try
+        {
+            var result = await ApiClient.LoginAsync(_model);
+            _failedAttempts = result.FailedAttempts;
+
+            if (result.Success)
+            {
+                SessionState.SetFlash(result.Message, NotificationKind.Success);
+                Navigation.NavigateTo("/welcome", replace: true);
+                return;
+            }
+
+            if (result.IsLocked)
+            {
+                Navigation.NavigateTo("/lock-screen", replace: true);
+                return;
+            }
+
+            _bannerMessage = result.Message;
+            _bannerKind = NotificationKind.Error;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void NavigateToRegister() => Navigation.NavigateTo("/register");
+}

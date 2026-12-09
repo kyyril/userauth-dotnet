@@ -1,0 +1,66 @@
+@page "/lock-screen"
+@inject AuthApiClient ApiClient
+@inject AuthSessionState SessionState
+@inject NavigationManager Navigation
+
+<PageTitle>Lock Screen - UserAuthPortal</PageTitle>
+
+<AuthShell Kicker="Security Notice"
+           Title="Screen Locked"
+           Subtitle="Login access has been temporarily locked after exceeding 3 failed login attempts.">
+    <span class="lock-badge">Locked (Failed Attempts &gt; 3)</span>
+
+    <NotificationBanner Message="@_statusMessage" Kind="NotificationKind.Error" />
+
+    <div class="status-panel">
+        <div class="status-panel-row">
+            <span class="status-panel-label">Failed attempts recorded</span>
+            <span class="status-panel-value">@_failedAttempts</span>
+        </div>
+        <div class="status-panel-row">
+            <span class="status-panel-label">Access state</span>
+            <span class="status-panel-value">Locked</span>
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button type="button" class="btn btn-danger" @onclick="HandleUnlockAsync" disabled="@_isResetting">
+            @(_isResetting ? "Resetting..." : "Unlock & Return to Login")
+        </button>
+    </div>
+</AuthShell>
+
+@code {
+    private int _failedAttempts = 4;
+    private string _statusMessage = "Too many failed login attempts. Please reset the lock to try again.";
+    private bool _isResetting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var status = await ApiClient.GetStatusAsync();
+        if (status.FailedAttempts > 0)
+        {
+            _failedAttempts = status.FailedAttempts;
+        }
+
+        if (!status.IsLocked && SessionState.FailedAttempts <= 3)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+        }
+    }
+
+    private async Task HandleUnlockAsync()
+    {
+        _isResetting = true;
+        try
+        {
+            await ApiClient.ResetLockAsync();
+            SessionState.SetFlash("Lock reset. You may try signing in again.", NotificationKind.Warning);
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        finally
+        {
+            _isResetting = false;
+        }
+    }
+}

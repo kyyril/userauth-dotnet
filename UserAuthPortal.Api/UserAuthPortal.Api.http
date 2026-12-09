@@ -1,0 +1,6 @@
+@UserAuthPortal.Api_HostAddress = http://localhost:5157
+
+GET {{UserAuthPortal.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

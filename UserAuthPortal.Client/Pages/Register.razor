@@ -1,0 +1,93 @@
+@page "/register"
+@inject AuthApiClient ApiClient
+@inject AuthSessionState SessionState
+@inject NavigationManager Navigation
+
+<PageTitle>Register - UserAuthPortal</PageTitle>
+
+<AuthShell Kicker="Create Account"
+           Title="Register"
+           Subtitle="Choose a unique username and password to create your account.">
+    <NotificationBanner Message="@_bannerMessage" Kind="NotificationKind.Error" />
+
+    <EditForm Model="_model" OnValidSubmit="HandleRegisterAsync" class="form-stack">
+        <DataAnnotationsValidator />
+
+        <div class="field-group">
+            <label class="field-label" for="register-username">Username</label>
+            <InputText id="register-username"
+                       class="text-input"
+                       @bind-Value="_model.Username"
+                       placeholder="e.g. john.doe"
+                       autocomplete="username"
+                       disabled="@_isSubmitting" />
+            <span class="field-hint">3 to 50 characters. Must be unique.</span>
+            <ValidationMessage For="@(() => _model.Username)" />
+        </div>
+
+        <div class="field-group">
+            <label class="field-label" for="register-password">Password</label>
+            <div class="input-row">
+                <InputText id="register-password"
+                           type="@(_showPassword ? "text" : "password")"
+                           class="text-input text-input-password"
+                           @bind-Value="_model.Password"
+                           placeholder="Create a password"
+                           autocomplete="new-password"
+                           disabled="@_isSubmitting" />
+                <button type="button"
+                        class="toggle-btn"
+                        @onclick="() => _showPassword = !_showPassword"
+                        aria-label="@(_showPassword ? "Hide password" : "Show password")">
+                    @(_showPassword ? "Hide" : "Show")
+                </button>
+            </div>
+            <span class="field-hint">Minimum 4 characters.</span>
+            <ValidationMessage For="@(() => _model.Password)" />
+        </div>
+
+        <div class="button-group">
+            <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
+                @(_isSubmitting ? "Saving..." : "Save")
+            </button>
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="NavigateToLogin"
+                    disabled="@_isSubmitting">
+                Back to Login
+            </button>
+        </div>
+    </EditForm>
+</AuthShell>
+
+@code {
+    private readonly RegisterRequest _model = new();
+    private string? _bannerMessage;
+    private bool _showPassword;
+    private bool _isSubmitting;
+
+    private async Task HandleRegisterAsync()
+    {
+        _isSubmitting = true;
+        _bannerMessage = null;
+
+        try
+        {
+            var result = await ApiClient.RegisterAsync(_model);
+            if (result.Success)
+            {
+                SessionState.SetFlash(result.Message, NotificationKind.Success);
+                Navigation.NavigateTo("/login", replace: true);
+                return;
+            }
+
+            _bannerMessage = result.Message;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void NavigateToLogin() => Navigation.NavigateTo("/login");
+}

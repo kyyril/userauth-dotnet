@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="UserAuthPortal.Api/UserAuthPortal.Api.csproj" />
+  <Project Path="UserAuthPortal.Client/UserAuthPortal.Client.csproj" />
+  <Project Path="UserAuthPortal.Shared/UserAuthPortal.Shared.csproj" />
+  <Project Path="UserAuthPortal.Tests/UserAuthPortal.Tests.csproj" />
+</Solution>

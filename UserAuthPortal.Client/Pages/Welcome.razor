@@ -1,0 +1,53 @@
+@page "/welcome"
+@inject AuthSessionState SessionState
+@inject NavigationManager Navigation
+
+<PageTitle>Welcome - UserAuthPortal</PageTitle>
+
+<AuthShell Kicker="Authenticated"
+           Title="@($"Welcome, {_username}")"
+           Subtitle="You have signed in to UserAuthPortal.">
+    <NotificationBanner Message="@_bannerMessage" Kind="NotificationKind.Success" />
+
+    <div class="status-panel">
+        <div class="status-panel-row">
+            <span class="status-panel-label">Signed-in user</span>
+            <span class="status-panel-value">@_username</span>
+        </div>
+        <div class="status-panel-row">
+            <span class="status-panel-label">Session status</span>
+            <span class="status-panel-value">Active</span>
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button type="button" class="btn btn-secondary" @onclick="HandleLogout">
+            Logout
+        </button>
+    </div>
+</AuthShell>
+
+@code {
+    private string _username = string.Empty;
+    private string? _bannerMessage;
+
+    protected override void OnInitialized()
+    {
+        if (string.IsNullOrWhiteSpace(SessionState.AuthenticatedUsername))
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _username = SessionState.AuthenticatedUsername;
+        var flash = SessionState.ConsumeFlash();
+        _bannerMessage = flash?.Message ?? "Success to login.";
+    }
+
+    private void HandleLogout()
+    {
+        SessionState.SignOut();
+        SessionState.SetFlash("You have been logged out.", NotificationKind.Success);
+        Navigation.NavigateTo("/login", replace: true);
+    }
+}
